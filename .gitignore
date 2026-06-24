@@ -1,0 +1,10 @@
+# 敏感凭据文件 —— 禁止上传
+secrets.mdc
+
+# 环境变量
+.env
+.env.local
+
+# OS
+.DS_Store
+Thumbs.db

@@ -6,147 +6,31 @@ alwaysApply: true
 
 ## 一、模型配置
 
+> **API Key、调用示例和凭据配置见 `secrets.mdc`（不上传 git）。**
+> 所有 Key 通过环境变量注入，参见项目根目录 `.env.example` 获取变量名清单。
+
 ### 1.1 默认对话模型
 - 模型：`qwen3.6-plus`
 - API 服务商：阿里云百炼（DashScope）
-- KEY：通过环境变量 `DASHSCOPE_API_KEY` 配置
+- 环境变量：`DASHSCOPE_API_KEY`
 - 配置要求：**必须关闭 Reasoning 功能**（参数 `enable_thinking: false`）
-- API 调用示例：
-```bash
-curl https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
-  -d '{
-  "model": "qwen3.6-plus",
-  "messages": [
-    {
-      "role": "user",
-      "content": "你好"
-    }
-  ],
-  "enable_thinking": false
-}'
-```
 
-### 1.2 图像生成模型（含垫图）
-- 主选：`gemini-3.1-flash-image-preview`（Google AI）
-- 备选：任意 OpenAI 兼容的图像生成网关（如 GPT Image 2）
-- KEY：通过环境变量 `GOOGLE_API_KEY` / `GATEWAY_API_KEY` 配置
-- ⚠️ **超时设置**：图像生成耗时较长，HTTP 客户端须设置 **至少 120–180 秒** 超时
-
-#### Gemini 文生图
-```bash
-curl -X POST \
-  "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image-preview:generateContent" \
-  -H "x-goog-api-key: $GOOGLE_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "contents": [{"parts": [{"text": "prompt"}]}],
-    "generationConfig": {
-      "responseModalities": ["TEXT", "IMAGE"],
-      "imageConfig": {
-        "aspectRatio": "16:9",
-        "imageSize": "4K"
-      }
-    }
-  }'
-```
-
-#### Gemini 垫图（图生图）Python 示例
-```python
-import os, base64, requests
-
-with open('/path/to/reference.png', 'rb') as f:
-    ref_b64 = base64.b64encode(f.read()).decode()
-
-payload = {
-    "contents": [{
-        "parts": [
-            {"text": "your prompt here"},
-            {"inline_data": {"mime_type": "image/png", "data": ref_b64}}
-        ]
-    }],
-    "generationConfig": {
-        "responseModalities": ["TEXT", "IMAGE"],
-        "imageConfig": {"aspectRatio": "3:4", "imageSize": "2K"}
-    }
-}
-
-resp = requests.post(
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image-preview:generateContent",
-    headers={"x-goog-api-key": os.getenv("GOOGLE_API_KEY"), "Content-Type": "application/json"},
-    json=payload,
-    proxies={"http": "http://127.0.0.1:7890", "https": "http://127.0.0.1:7890"},
-    timeout=120
-)
-
-data = resp.json()
-parts = data.get('candidates', [{}])[0].get('content', {}).get('parts', [])
-for p in parts:
-    if 'inlineData' in p:
-        with open('/path/to/output.png', 'wb') as f:
-            f.write(base64.b64decode(p['inlineData']['data']))
-        print('SAVED OK')
-        break
-```
-
-#### OpenAI 兼容网关（文生图）
-```python
-from openai import OpenAI
-import os
-
-client = OpenAI(
-    api_key=os.getenv("GATEWAY_API_KEY"),
-    base_url=os.getenv("GATEWAY_BASE_URL", "https://api.openai.com") + "/v1",
-    timeout=180.0,
-)
-
-result = client.images.generate(
-    model="gpt-image-2",
-    prompt="your prompt here",
-    size="1024x1024",
-    quality="high",
-)
-print(result.data[0].url)
-```
-
-#### OpenAI 兼容网关（垫图 / 图生图）
-```python
-result = client.images.edit(
-    model="gpt-image-2",
-    image=open("photo.png", "rb"),
-    prompt="Turn this photo into a Studio Ghibli style illustration",
-    size="1536x1024",
-)
-print(result.data[0].url)
-```
-
-- ⚠️ **注意事项**：
-  - `inlineData`（驼峰）是 Google AI 响应字段名，`inline_data`（下划线）是请求字段名，勿混淆
-  - 国内访问 Google AI 接口通常需要代理，必须带 `proxies` 参数
-  - 支持分辨率：`512`、`1K`、`2K`、`4K`（必须大写 K）
-  - 支持宽高比：`1:1`、`9:16`、`16:9`、`4:3`、`3:4`、`2:3`、`3:2`、`4:5`、`5:4`、`21:9`
+### 1.2 图像生成模型
+- 主选：`gemini-3.1-flash-image-preview`（Google AI），环境变量 `GOOGLE_API_KEY`
+- 备选：任意 OpenAI 兼容的图像生成网关（如 GPT Image 2），环境变量 `GATEWAY_API_KEY`
+- ⚠️ **超时**：图像生成耗时较长，HTTP 客户端须设置 **至少 120–180 秒** 超时
 
 ### 1.3 Embedding 模型
 - 模型：`google/gemini-embedding-001`
 
 ### 1.4 网络搜索
 - 按需选择搜索 API 服务商（如 Tavily、SerpAPI 等）
-- KEY：通过环境变量配置
+- 环境变量：按服务商配置
 - **触发条件：** 需要了解最新资讯、查找外部文档、核实实时信息时，AI 应主动调用搜索接口
 
 ### 1.5 网络不通时的代理回退（强制要求）
 - ⚠️ **当网络请求失败时，必须尝试挂代理重试**
 - 代理地址通过环境变量或本地配置（默认 `127.0.0.1:7890`）
-- **curl 示例：**
-```bash
-curl -x http://127.0.0.1:7890 <原始请求参数>
-```
-- **Python requests 示例：**
-```python
-proxies = {"http": "http://127.0.0.1:7890", "https": "http://127.0.0.1:7890"}
-response = requests.get(url, proxies=proxies, ...)
-```
 - 代理重试仍失败后，再向用户报告网络问题，不可跳过代理直接报错
 
 ### 1.6 大模型服务规范

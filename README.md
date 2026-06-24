@@ -6,10 +6,12 @@
 
 ## 文件说明
 
-| 文件 | 用途 |
-|---|---|
-| `rule-opensource.mdc` | 主开发规范（完整版，覆盖全流程） |
-| `writing-style.mdc` | 中文写作风格规范（适用于文案/Prompt 生成场景） |
+| 文件 | 用途 | 是否上传 git |
+|---|---|---|
+| `rule-opensource.mdc` | 主开发规范（完整版，覆盖全流程） | ✅ |
+| `writing-style.mdc` | 中文写作风格规范（适用于文案/Prompt 生成场景） | ✅ |
+| `secrets.mdc` | API Key、服务器凭据、调用示例模板（需自行填写） | ❌ 已 gitignore |
+| `.gitignore` | 排除敏感文件 | ✅ |
 
 ## 规范结构与设计思考
 
