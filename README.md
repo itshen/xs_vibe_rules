@@ -10,7 +10,7 @@
 |---|---|---|
 | `rule-opensource.mdc` | 主开发规范（完整版，覆盖全流程） | ✅ |
 | `writing-style.mdc` | 中文写作风格规范（适用于文案/Prompt 生成场景） | ✅ |
-| `secrets.mdc` | API Key、服务器凭据、调用示例模板（需自行填写） | ❌ 已 gitignore |
+| `secrets.mdc` | API Key、服务器凭据、调用示例模板（占位符，需自行替换真实 Key） | ✅ |
 | `.gitignore` | 排除敏感文件 | ✅ |
 
 ## 规范结构与设计思考

@@ -1,7 +1,4 @@
-# 敏感凭据文件 —— 禁止上传
-secrets.mdc
-
-# 环境变量
+# 环境变量（填入真实 Key 后的文件）
 .env
 .env.local
 
